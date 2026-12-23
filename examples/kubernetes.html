@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Example: Kubernetes, explained on the spot</title>
+<style>
+:root{color-scheme:light}*{box-sizing:border-box;min-width:0}html{scroll-padding-top:90px}
+body{margin:0;background:#fff;color:#16181d;font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+header{background:#ffd84d;padding:28px 0 22px}.w{max-width:760px;margin:auto;padding:0 20px}
+h1{font-size:34px;line-height:1.1;margin:0 0 8px}header p{margin:0}
+.ask{background:#eef0f3;border-radius:14px 14px 4px 14px;padding:12px 16px;margin:32px 0 20px auto;width:fit-content;max-width:85%}
+.ans h2{font-size:22px;line-height:1.25;margin:30px 0 8px}.ans p,.ans ul,.ans ol{margin:14px 0}.ans li{margin:6px 0}
+.fig{overflow-x:auto;margin:20px 0}.ans pre{background:#f5f6f8;padding:14px;border-radius:8px;overflow-x:auto;font-size:14px;line-height:1.5}.ans code{font-size:.92em}
+table{border-collapse:collapse;width:100%;font-size:16px;margin:18px 0}th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid #cfd4da;vertical-align:top}
+section{padding-bottom:80px}
+</style></head><body>
+<header><div class="w"><h1>Kubernetes, explained on the spot</h1><p>An unedited example from the explain-on-the-spot skill. An AI agent wrote both answers. The shop is made up.</p></div></header>
+<div class="w"><p class="ask">Explain Kubernetes to me. I know that a container packs an app together with everything it needs to run.</p><div class="ans"><p>Kubernetes is software that keeps the number of app copies you asked for running across a group of machines. A container makes one copy easy to start. Kubernetes decides which machine each copy runs on, and replaces the copies when a machine fails.</p>
+<div class="fig"><div><template shadowrootmode="open"><style>
+.k{max-width:640px;font:13px/1.35 system-ui,sans-serif;color:#1f2933;background:#fff;display:grid;grid-template-columns:1fr 42px 1fr 42px 1.05fr 42px 1fr;row-gap:8px;padding:8px;box-sizing:border-box}
+.k div{box-sizing:border-box}
+.k .b{border:1px solid #7b8794;border-radius:6px;padding:8px;background:#f5f7fa}
+.k .a{align-self:center;text-align:center;font-size:12px}
+.k .a b{display:block;font-size:18px;line-height:1}
+.k i{display:block;font-style:normal;color:#0b5394}
+.k .c{border:1px solid #2f7d4f;border-radius:4px;background:#e6f4ea;padding:1px 5px;margin-top:4px}
+.k .t{grid-column:1/-1;font-weight:600;padding-top:4px}
+.k .h{padding:0 4px}
+</style>
+<div class="k">
+<div class="b"><b>1 Request</b><i>Deployment</i>“3 copies of checkout”</div>
+<div class="a">read by<b>→</b></div>
+<div class="b"><b>2 Keeper</b><i>control plane</i>Compares the request with what is running, then fixes the gap</div>
+<div class="a">places copies<b>→</b></div>
+<div class="b"><b>3 Machines</b><i>nodes</i><div class="c">A: copy</div><div class="c">B: copy</div><div class="c">C: copy</div><div style="margin-top:6px"><b>4 Copies</b> (green)<i>Pods</i></div></div>
+<div class="a">sends orders<b>←</b></div>
+<div class="b"><b>5 Front door</b><i>Service</i>One address that shares orders between the copies</div>
+<div class="t">The same parts, run by hand</div>
+<div class="h">A note</div><div></div>
+<div class="h">You</div><div></div>
+<div class="h">Servers you log in to</div><div></div>
+<div class="h">Three addresses you typed in</div>
+</div>
+</template></div></div>
+<p><em>Blue is the Kubernetes term. I simplified: real machines usually run copies of many apps, and a Pod can hold more than one container.</em></p>
+<p>Take a made-up shop. One copy of its checkout handles 100 orders a minute and the peak is 250, so you want three copies. <strong>By hand, with plain Docker</strong> (the program that starts containers on one machine), you log in to servers A, B and C, start a copy on each, and give the front door their addresses. You are the keeper, and the shop can take 300 orders a minute.</p>
+<p>Then server B dies at peak. Docker can restart a crashed copy, but only on its own server, and that server is gone. A and C can take 200 orders, so at least 50 a minute fail until someone notices and starts a third copy elsewhere.</p>
+<p>That is still a sensible setup if you have a few servers and can live with a short outage. The other common options:</p>
+<ul>
+<li><strong>Docker Compose:</strong> one file starts everything on one machine. If that machine dies, it all goes down.</li>
+<li><strong>A managed container service, such as Google Cloud Run:</strong> the cloud provider is the keeper. You get less control and are tied more closely to that provider.</li>
+</ul>
+<p>If someone runs Kubernetes where you work, ask them: "If a machine dies at peak, what replaces its copies, and how long does that take?"</p>
+<p>Next, I'd hand the keeper's job to software and lose server B again. What would it need to know to replace the copy? Have a guess, or just say "go deeper".</p></div><p class="ask">Ok, go deeper.</p><div class="ans"><p>Only the keeper changes: it is now software instead of you. The request, machines, copies and front door stay the same, and so do the numbers: three copies, 100 orders each, 250 at peak.</p>
+<p>The keeper turns out to be three jobs, plus a small helper on every machine. Here is the map once server B has died and its copy has been replaced:</p>
+<div class="fig"><div><template shadowrootmode="open"><style>
+.m{max-width:640px;font:13px/1.35 system-ui,sans-serif;color:#1f2933;background:#fff;display:grid;grid-template-columns:.8fr 42px 1.35fr 42px 1.35fr 42px .8fr;padding:8px;box-sizing:border-box}
+.m div{box-sizing:border-box}
+.m .b{border:1px solid #7b8794;border-radius:6px;padding:8px;background:#f5f7fa}
+.m .n{border:2px solid #b45309;background:#fff7e6}
+.m .a{align-self:center;text-align:center;font-size:12px}
+.m .a b{display:block;font-size:18px;line-height:1}
+.m i{font-style:normal;color:#0b5394}
+.m .s{border-top:1px solid #d9b36c;margin-top:5px;padding-top:4px}
+.m .c{border:1px solid #2f7d4f;border-radius:4px;background:#e6f4ea;padding:2px 5px;margin-top:5px}
+.m .d{border:1px dashed #a61b1b;background:#fdecec}
+</style>
+<div class="m">
+<div class="b"><b>1 Request</b><br><i>Deployment</i><br>“3 copies of checkout”</div>
+<div class="a">read by<b>→</b></div>
+<div class="b n"><b>2 Keeper</b> (changed)<br><i>control plane</i>
+<div class="s"><b>Record:</b> what you want, what is running<br><i>API server, etcd</i></div>
+<div class="s"><b>Checker:</b> spots the gap<br><i>controllers</i></div>
+<div class="s"><b>Placer:</b> picks a machine<br><i>scheduler</i></div></div>
+<div class="a">places copies<b>→</b></div>
+<div class="b"><b>3 Machines</b> <i>nodes</i><br><b>4 Copies</b> <i>Pods</i>
+<div class="c">A: helper, copy</div>
+<div class="c d">B: dead</div>
+<div class="c">C: helper, copy, <b>new copy</b></div>
+<div style="margin-top:6px">The helper starts copies and reports back<br><i>kubelet</i></div></div>
+<div class="a">sends orders<b>←</b></div>
+<div class="b"><b>5 Front door</b><br><i>Service</i><br>Now sends to A and C only</div>
+</div>
+</template></div></div>
+<p>With Kubernetes' default settings and nobody awake, it goes like this:</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What happens</th>
+<th>Orders at peak</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Server B dies</td>
+<td>Its helper goes silent, but the front door still sends B a third of the orders</td>
+<td>About 83 a minute fail</td>
+</tr>
+<tr>
+<td>Within about a minute</td>
+<td>The checker marks B as unreachable and the front door stops using it</td>
+<td>50 a minute fail</td>
+</tr>
+<tr>
+<td>About five minutes later</td>
+<td>The checker gives up on B, counts two copies instead of three, and asks for one more</td>
+<td>50 a minute fail</td>
+</tr>
+<tr>
+<td>Shortly after</td>
+<td>The placer picks C because it has room, and C's helper starts the copy</td>
+<td>All 250 handled</td>
+</tr>
+</tbody>
+</table>
+<p>If neither A nor C had room, the new copy would simply wait.</p>
+<p><strong>Those five minutes are the weak spot.</strong> Kubernetes waits on purpose, in case B only lost its network connection for a moment. You can shrink the damage in two ways:</p>
+<ul>
+<li><strong>Wait less.</strong> It's a setting, but then brief network trouble sets off moves you didn't need.</li>
+<li><strong>Keep a spare.</strong> With four copies on four machines, losing any one leaves 300 orders of capacity. You pay for that fourth machine all the time, and you have to tell the placer to keep the copies apart, because by default it only tries to. The first minute of errors remains.</li>
+</ul>
+<p>The keeper costs something too. For serious use it normally gets three machines of its own, so that losing one doesn't stop it, and it needs regular upgrades. Cloud providers will run it for you, usually for a fee. If the whole keeper goes down, existing copies keep serving, but nothing gets repaired until it's back.</p>
+<p>This now matches how real Kubernetes keeps an app running. Much of the rest uses the same loop of comparing and fixing: change "checkout v1" to "v2" in the request, and the keeper swaps the copies a few at a time. I left out how shoppers' traffic gets from the internet to the front door, and how apps store data. The shop is still made up. If you use Kubernetes at work, check the two waiting times above, because your team may have changed the defaults.</p></div></div>
+</body></html>

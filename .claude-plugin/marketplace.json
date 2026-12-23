@@ -1,0 +1,8 @@
+{
+  "name": "explain-kit",
+  "description": "One skill that makes an AI agent explain new concepts and systems on the spot.",
+  "owner": { "name": "Stan Liu" },
+  "plugins": [
+    { "name": "explain-kit", "source": "./", "description": "Explain new concepts and systems on the spot." }
+  ]
+}

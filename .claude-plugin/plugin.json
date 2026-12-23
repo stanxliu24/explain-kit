@@ -1,0 +1,7 @@
+{
+  "name": "explain-kit",
+  "version": "0.1.0",
+  "description": "Makes an AI agent explain new concepts and systems so you get them on the spot: a small map, the crudest version that works, then one fix at a time.",
+  "author": { "name": "Stan Liu" },
+  "keywords": ["explain", "learning", "skills", "diagrams"]
+}
